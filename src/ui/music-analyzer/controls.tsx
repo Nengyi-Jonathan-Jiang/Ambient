@@ -67,7 +67,7 @@ export function Controls({analyzer}: { analyzer: MusicAnalyzer }) {
                 // Need to convert to mono
                 let buffer = new ToneAudioBuffer(url, onLoad);
                 player.audio = new AudioFile(buffer);
-                document.title = `Music Analyzer | ${name}`;
+                document.title = `Ambient | ${name}`;
             }}
             fileTypes={SUPPORTED_AUDIO_FORMATS}
             labelProps={{className: "uploader"}}/>
