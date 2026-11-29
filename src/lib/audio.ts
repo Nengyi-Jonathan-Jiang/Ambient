@@ -37,11 +37,11 @@ export class MusicFile {
             for (let c = 0; c < buf.numberOfChannels; c++) {
                 const channelDat = buf.getChannelData(c);
                 for (let i = 0; i < buf.length; i++) {
-                    res[i] += channelDat[i] ** 2;
+                    res[i] += channelDat[i];
                 }
             }
             for (let i = 0; i < buf.length; i++) {
-                res[i] **= 0.5;
+                res[i] /= buf.numberOfChannels;
             }
             return res;
         });
@@ -60,6 +60,7 @@ export class MusicFile {
     }
 
     unload () {
+        this.#audioData.clear();
         this.bufferTask = this.renewBufferTask(defaultSampleRate);
     }
 

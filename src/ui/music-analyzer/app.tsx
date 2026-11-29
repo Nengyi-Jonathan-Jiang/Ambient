@@ -6,7 +6,7 @@ import { useManualRerender } from "@/lib/utils/util";
 
 import "./musicAnalyzer.css";
 import { MusicAnalyzer } from "@/logic/analyzer";
-import { AnimatedCanvas } from "@/ui/music-analyzer/animatedCanvas";
+import { AnimatedCanvas } from "@/lib/react-utils/animatedCanvas";
 import { Controls, handlePositionWheel } from "@/ui/music-analyzer/controls";
 
 import { drawAudio } from "@/ui/music-analyzer/drawAudio";
@@ -56,11 +56,11 @@ export function App () {
     return <div id="music-analyzer">
         <Controls analyzer={ analyzer }/>
         <div id="waveform">
-            <AnimatedCanvas onClick={ (e) => {
+            <AnimatedCanvas onClick={ e => {
                 const bb = (e.target as HTMLCanvasElement).getBoundingClientRect();
                 const clickFraction = (e.clientX - bb.left) / bb.width;
                 player.position = clamp(clickFraction, 0, 1) * player.duration;
-            } } onMouseMove={ (e) => {
+            } } onMouseMove={ e => {
                 if (!(e.buttons & 1)) return;
                 const bb = (e.target as HTMLCanvasElement).getBoundingClientRect();
                 const clickFraction = (e.clientX - bb.left) / bb.width;
