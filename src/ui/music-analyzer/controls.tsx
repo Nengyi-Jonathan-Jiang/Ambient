@@ -14,7 +14,7 @@ import "./controls.css";
 import { MusicAnalyzer } from "@/logic/analyzer";
 import { DirUploader, FileUploader } from "@/lib/react-utils/uploader";
 import { ReactElement, useMemo, useRef, useState } from "react";
-import { AudioFile, MusicPlayer } from "@/lib/audio";
+import { MusicFile, MusicPlayer } from "@/lib/audio";
 
 const SUPPORTED_AUDIO_FORMATS: string[] = [
     "mp3", "m4a", "mp4", "wav", "ogg", "webm", "flac",
@@ -63,7 +63,7 @@ export function Controls ({ analyzer }: { analyzer: MusicAnalyzer }) {
         <FileUploader
             callback={ (file, name) => {
                 // Need to convert to mono
-                player.audio = new AudioFile(file);
+                player.audio = new MusicFile(file);
                 player.audio.startLoad();
                 document.title = `Ambient | ${ name }`;
             } }

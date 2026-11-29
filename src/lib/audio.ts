@@ -4,6 +4,14 @@ import { AsyncTaskWithDefault } from "@/lib/asyncTask";
 import CacheSingle = Cache.CacheSingle;
 
 const globalContext: AudioContext = new AudioContext();
+const resamplers: Cache<OfflineAudioContext, [ number ]> = new Cache.CacheMultiple(
+    n => new OfflineAudioContext({
+        numberOfChannels: 1,
+        length: 1,
+        sampleRate: n
+    })
+);
+
 export const defaultSampleRate: number = globalContext.sampleRate;
 
 export async function tryStartAudio () {
@@ -14,15 +22,7 @@ export function now () {
     return globalContext.currentTime;
 }
 
-const resamplers: Cache<OfflineAudioContext, [ number ]> = new Cache.CacheMultiple(
-    n => new OfflineAudioContext({
-        numberOfChannels: 1,
-        length: 1,
-        sampleRate: n
-    })
-);
-
-export class AudioFile {
+export class MusicFile {
     public readonly file: File | null;
     bufferTask: AsyncTaskWithDefault<AudioBuffer>;
     #audioData: Cache<Float32Array, [ AudioBuffer ]>;
@@ -51,8 +51,8 @@ export class AudioFile {
         return new AsyncTaskWithDefault(async () => {
             return this.file
                 ? await resamplers.get(sampleRate).decodeAudioData(await this.file!.arrayBuffer())
-                : AudioFile.#defaultAudioBuffer;
-        }, AudioFile.#defaultAudioBuffer);
+                : MusicFile.#defaultAudioBuffer;
+        }, MusicFile.#defaultAudioBuffer);
     }
 
     startLoad () {
@@ -77,9 +77,9 @@ export class AudioFile {
 }
 
 export class MusicPlayer {
-    #playerCache: Cache<AudioBufferSourceNode, [ AudioFile ]>;
+    #playerCache: Cache<AudioBufferSourceNode, [ MusicFile ]>;
     readonly #gain: GainNode;
-    #audio: AudioFile;
+    #audio: MusicFile;
 
     get #player () {
         return this.#playerCache.get(this.#audio);
@@ -104,7 +104,6 @@ export class MusicPlayer {
 
     constructor () {
         this.#playerCache = new Cache.CacheSingle(audio => {
-            this.debug(`Created new audio source node for audio "${ audio.file?.name ?? "[N/A]" }"`);
             const node = new AudioBufferSourceNode(globalContext);
             node.onended = () => this.#onPlayerEnded();
             node.loop = this.#doRepeat;
@@ -116,13 +115,15 @@ export class MusicPlayer {
                 node.loopEnd = buf.duration;
             });
 
+            this.debug(`Created new source node for "${ audio.file?.name ?? "[N/A]" }"`);
+
             return node;
         });
 
         this.#gain = new GainNode(globalContext);
         this.#gain.connect(globalContext.destination);
 
-        this.#audio = new AudioFile(null);
+        this.#audio = new MusicFile(null);
     }
 
     #onPlayerEnded () {
@@ -135,8 +136,6 @@ export class MusicPlayer {
 
         this.#isPlaying = false;
         this.#resumeTime = NaN;
-        this.debug("Clearing audio source node");
-        this.#playerCache.clear();
         this.onstop.call(null);
     }
 
@@ -150,11 +149,16 @@ export class MusicPlayer {
 
         this.debug('Player started through play()');
 
+        this.debug('Recreating source node');
+        this.#playerCache.clear();
+        this.#player; // Create the player -- not strictly necessary, but it's nicer for debugging
+
         this.#isPlaying = true;
         this.#resumeTime = now();
 
         this.onstart.call(null);
 
+        this.debug('Starting source node');
         this.#player.start(this.#resumeTime, this.#resumePosition);
     }
 
@@ -169,9 +173,8 @@ export class MusicPlayer {
         this.#resumeTime = NaN;
         this.onstop.call(null);
 
+        this.debug('Stopping source node');
         this.#player.stop();
-        this.debug("Clearing audio source node");
-        this.#playerCache.clear();
     }
 
     #cancelAutoResume () {
@@ -184,14 +187,23 @@ export class MusicPlayer {
 
     #scheduleAutoResume (delay: number = MusicPlayer.#autoResumeDelay) {
         this.#cancelAutoResume();
-        this.debug('Scheduled auto-resume');
+        this.debug(`Scheduled auto-resume with delay ${ Math.round(delay) }ms`);
         const r = this.#autoResume = setTimeout(() => {
-            if(!this.isAudioLoaded) {
-                this.#scheduleAutoResume();
+            if (!this.isAudioLoaded) {
+                if (this.#autoResume === r) {
+                    this.#autoResume = null;
+                    this.debug('auto-resume failed (audio is not loaded); retrying');
+                    this.#scheduleAutoResume(delay * 1.5); // Delay longer and longer in case it takes a while
+                }
                 return;
             }
-            this.play();
-            this.debug('Executed auto-resume');
+            if (!this.isPlaying) {
+                this.play();
+                this.debug('auto-resume successful');
+            } else {
+                this.debug('auto-resume did nothing; player is already playing')
+            }
+
             if (this.#autoResume === r) {
                 this.#autoResume = null;
             }
@@ -246,11 +258,11 @@ export class MusicPlayer {
         this.#gain.gain.exponentialRampToValueAtTime(Math.max(value, 1e-40), now() + 0.01);
     }
 
-    rewind () {
+    rewind (resumeDelay ?: number) {
         const needsResume = this.#isPlaying;
         this.pause();
         this.position = 0;
-        if (needsResume) this.#scheduleAutoResume();
+        if (needsResume) this.#scheduleAutoResume(resumeDelay);
     }
 
     get isPlaying () {
@@ -261,8 +273,10 @@ export class MusicPlayer {
         return this.#audio;
     }
 
-    set audio (audio: AudioFile) {
-        this.rewind();
+    set audio (audio: MusicFile) {
+        if (audio == this.audio) return;
+
+        this.rewind(50);
         this.#audio = audio;
     }
 
