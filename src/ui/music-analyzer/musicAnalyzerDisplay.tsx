@@ -1,30 +1,19 @@
 "use client";
 
-import { TextAlignment } from "@/lib/canvas";
-import {
-    Listener,
-    useListenerOnElement,
-    useListenerOnWindow,
-} from "@/lib/react-utils/hooks";
+import { Listener, useListenerOnElement, useListenerOnWindow, } from "@/lib/react-utils/hooks";
 import { clamp } from "@/lib/utils/math";
 import { useManualRerender } from "@/lib/utils/util";
 
 import "./musicAnalyzer.css";
 import { MusicAnalyzer } from "@/logic/analyzer";
-import { MusicPlayer } from "@/logic/musicPlayer";
 import { AnimatedCanvas } from "@/ui/music-analyzer/animatedCanvas";
 import { Controls, handlePositionWheel } from "@/ui/music-analyzer/controls";
-import { drawAnalysis } from "@/ui/music-analyzer/drawAnalysis";
 
 import { drawAudio } from "@/ui/music-analyzer/drawAudio";
 import { useMemo, useRef, useState } from "react";
-import { start } from "tone";
+import { MusicPlayer, tryStartAudio } from "@/lib/audio";
 
-// TODO: add text when no music selected and while audio buffers are loading
-//
-// TODO: add piano keyboard to notes at top of FFT display
-
-export function MusicAnalyzerDisplay () {
+export function App () {
     const [ analyzer ] = useState(() => {
         return new MusicAnalyzer(new MusicPlayer());
     });
@@ -37,7 +26,7 @@ export function MusicAnalyzerDisplay () {
     useListenerOnWindow({
         listenerType: [
             "mousedown", "keypress",
-        ], listener: start,
+        ], listener: tryStartAudio,
     });
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -49,8 +38,7 @@ export function MusicAnalyzerDisplay () {
                     e.preventDefault();
                     if (player.isPlaying) player.pause();
                     else player.play();
-                }
-                else if (e.key === 'LeftArrow') {
+                } else if (e.key === 'LeftArrow') {
                     e.preventDefault();
                     player.position -= 5;
                 }

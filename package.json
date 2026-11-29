@@ -9,7 +9,6 @@
     "lz-string": "^1.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tone": "^15.0.4",
     "vite-plugin-singlefile": "^2.3.4",
     "webfft": "^1.0.3"
   },

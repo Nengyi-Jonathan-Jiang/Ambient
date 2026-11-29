@@ -5,7 +5,8 @@ import { getObjectId } from "@/lib/utils/hash";
 import { clamp } from "@/lib/utils/math";
 import { MaximumFinder } from "@/lib/utils/minMax";
 import { editArray } from "@/lib/utils/util";
-import { MusicPlayer } from "@/logic/musicPlayer";
+
+import { MusicPlayer } from "@/lib/audio";
 
 export function drawAudio (canvas: Canvas, player: MusicPlayer): void {
     canvas.clear();

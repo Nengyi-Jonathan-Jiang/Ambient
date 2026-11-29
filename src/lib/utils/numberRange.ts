@@ -59,8 +59,8 @@ export class NumberRange implements ReadonlyNumberRange {
         return this;
     }
 
-    modifyStart (mappingFunction: (this: null, start: number) => any): this {
-        this.start = mappingFunction.call(null, this.start);
+    modifyStart (mappingFunction: (start: number) => any): this {
+        this.start = mappingFunction(this.start);
         return this;
     }
 
@@ -77,8 +77,8 @@ export class NumberRange implements ReadonlyNumberRange {
         return this;
     }
 
-    modifyEnd (mappingFunction: (this: null, start: number) => any): this {
-        this.end = mappingFunction.call(null, this.end);
+    modifyEnd (mappingFunction: (start: number) => any): this {
+        this.end = mappingFunction(this.end);
         return this;
     }
 
@@ -131,13 +131,13 @@ export class IntRange extends NumberRange implements ReadonlyIntRange {
         return this.valuesInRange[Symbol.iterator]();
     }
 
-    map<T> (func: (this: null, value: number) => T): T[] {
+    map<T> (func: (value: number) => T): T[] {
         return this.valuesInRange.map(func.bind(null));
     }
 
-    forEach (func: (this: null, value: number) => any): void {
+    forEach (func: (value: number) => any): void {
         for (const value of this) {
-            func.call(null, value);
+            func(value);
         }
     }
 
@@ -154,8 +154,8 @@ export class IntRange extends NumberRange implements ReadonlyIntRange {
         return this;
     }
 
-    modifyStartExclusive (mappingFunction: (this: null, start: number) => any): this {
-        this.startExclusive = mappingFunction.call(null, this.startExclusive);
+    modifyStartExclusive (mappingFunction: (start: number) => any): this {
+        this.startExclusive = mappingFunction(this.startExclusive);
         return this;
     }
 
@@ -176,8 +176,8 @@ export class IntRange extends NumberRange implements ReadonlyIntRange {
         return this;
     }
 
-    modifyEndExclusive (mappingFunction: (this: null, start: number) => any): this {
-        this.endExclusive = mappingFunction.call(null, this.endExclusive);
+    modifyEndExclusive (mappingFunction: (start: number) => any): this {
+        this.endExclusive = mappingFunction(this.endExclusive);
         return this;
     }
 

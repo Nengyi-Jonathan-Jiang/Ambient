@@ -26,7 +26,7 @@ function startAnimatingIfNotAnimating () {
 
     requestAnimationFrame(function f (t) {
         if (animations.size > 0) {
-            animations.forEach(callback => callback.call(null, t));
+            animations.forEach(callback => callback(t));
             requestAnimationFrame(f);
         } else {
             isCurrentlyAnimating = false;
@@ -51,7 +51,7 @@ export function rawDoAnimation (callback: AnimationCallback): () => any {
         const deltaTime = currTime - lastFrameTime;
         lastFrameTime = currTime;
 
-        callback.call(null, currTime, deltaTime);
+        callback(currTime, deltaTime);
     };
 
     animations.add(f);

@@ -3,19 +3,21 @@ import { useListenerOnWindow } from "@/lib/react-utils/hooks";
 
 /**
  * Called by {@link `FileUploader`} and {@link `DirUploader`} whenever a new file is ready
- * @param url A blob URL for the file
- * @param onLoad Callback. This should be called when we are done with the blob URL
- * @param fileName The file's name. In `FileUploader`, this does not include the path; in `DirUploader`, this includes
- *                 the relative path from the selected directory
+ * @param path
+ *     The file's path. In `FileUploader`, this does not include a relative path; in `DirUploader`, this includes the
+ *     relative path from the selected directory. This is different from {@link File.webkitRelativePath} in that it
+ *     doesn't include the name of the uploaded directory as the first element in the path.
  */
-export type FileUploadCallback = (url: string, onLoad: () => void, fileName: string) => any;
+export type FileUploadCallback = (file: File, path: string) => any;
 
 /**
  * Called by {@link `DirUploader`} whenever a new directory is ready
  * @param dirName The name of the directory uploaded. This does not include the path.
- * @returns {FileUploadCallback} A {@link FileUploadCallback} that will be called for each individual file in the directory.
+ * @returns {[FileUploadCallback, () => void]} Returns a 2-tuple of
+ * 1) A {@link FileUploadCallback} that will be called for each individual file in the directory.
+ * 2) A callback that will be called when all directory entries have been processed.
  */
-export type DirUploadCallback = (dirName: string) => FileUploadCallback;
+export type DirUploadCallback = (dirName: string) => [ FileUploadCallback, () => void ];
 
 /**
  * @param {FileUploadCallback} callback Called whenever a new file is uploaded.
@@ -30,7 +32,7 @@ export function FileUploader ({ callback, fileTypes, labelProps, inputProps }: {
     labelProps?: DetailedHTMLProps<LabelHTMLAttributes<HTMLLabelElement>, HTMLLabelElement>,
     inputProps?: DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>,
 }) {
-    const fileTypesString = fileTypes?.join(", ") ?? "";
+    const fileTypesString = fileTypes?.map(i => '.' + i)?.join(", ") ?? "";
 
     const onUpload: UploadEventHandler = useMemo(() => files => {
         if (!files) return;
@@ -47,13 +49,7 @@ export function FileUploader ({ callback, fileTypes, labelProps, inputProps }: {
             return;
         }
 
-        const urlObj = URL.createObjectURL(file);
-        callback.call(
-            null,
-            urlObj,
-            () => URL.revokeObjectURL(urlObj),
-            file.name,
-        );
+        callback(file, file.name);
 
         return file.name;
     }, [ callback ]);
@@ -92,19 +88,16 @@ export function DirUploader ({ callback, fileTypes, labelProps, inputProps }: {
             console.warn(`Not all file paths start with dirname ${ dirname }; be careful!`);
         }
 
-        const fCallback = callback.call(null, dirname);
+        const [ fileCallback, doneCallback ] = callback(dirname);
 
         for (const file of files) {
             if (!fileMatches(file, fileTypes)) continue;
 
-            const urlObj = URL.createObjectURL(file);
-            fCallback.call(
-                null,
-                urlObj,
-                () => URL.revokeObjectURL(urlObj),
-                file.webkitRelativePath.substring(dirname ? dirname.length + 1 : 0),
-            );
+            const path = file.webkitRelativePath.substring(dirname ? dirname.length + 1 : 0);
+            fileCallback(file, path);
         }
+
+        doneCallback.call(null);
 
         return dirname
     }, [ callback, fileTypes ]);

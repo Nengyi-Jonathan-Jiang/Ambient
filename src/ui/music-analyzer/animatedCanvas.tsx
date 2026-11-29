@@ -23,12 +23,12 @@ export function AnimatedCanvas ({
         oldResultCleanup[0]();
 
         const result = new Canvas(r);
-        oldResultCleanup[0] = initializer.call(null, result) ?? (() => {});
+        oldResultCleanup[0] = initializer(result) ?? (() => {});
         return result;
     }, [ r ]);
 
     useAnimation(useMemo(() => () => {
-        animator.call(null, canvas);
+        animator(canvas);
     }, [ canvas ]));
 
     return <canvas ref={ r } { ...canvasProps }></canvas>;
